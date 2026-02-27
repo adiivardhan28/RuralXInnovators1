@@ -1,13 +1,83 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ruralx_app</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RuralX - Language Selection</title>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="app-container" id="app">
+    <div class="lang-container">
+      <div class="glass-card lang-card fade-in-up">
+        <div class="lang-header">
+          <i data-lucide="globe" class="globe-icon" style="width: 48px; height: 48px;"></i>
+          <h2 id="lbl-title">Select Your Language</h2>
+          <p class="subtitle" id="lbl-subtitle">Unified AI Rural Assistance Platform</p>
+        </div>
+        <div class="lang-options" id="lang-options">
+          <!-- Dynamic rendering -->
+        </div>
+        <button class="primary-btn mt-6" onclick="window.location.href='login.html'">
+          <span id="lbl-continue">Continue</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="translations.js"></script>
+  <script src="shared.js"></script>
+  <script>
+    const languages = [
+      { code: 'en', native: 'English', name: 'English' },
+      { code: 'hi', native: 'हिंदी', name: 'Hindi' },
+      { code: 'te', native: 'తెలుగు', name: 'Telugu' },
+      { code: 'mr', native: 'मराठी', name: 'Marathi' },
+      { code: 'bn', native: 'বাংলা', name: 'Bengali' },
+      { code: 'gu', native: 'ગુજરાતી', name: 'Gujarati' },
+      { code: 'kn', native: 'ಕನ್ನಡ', name: 'Kannada' },
+      { code: 'ml', native: 'മലയാളം', name: 'Malayalam' },
+      { code: 'pa', native: 'ਪੰਜਾਬੀ', name: 'Punjabi' },
+      { code: 'ta', native: 'தமிழ்', name: 'Tamil' }
+    ];
+
+    function renderOptions() {
+      const container = document.getElementById('lang-options');
+      const currentLang = window.i18n.language;
+
+      container.innerHTML = languages.map(l => `
+              <button class="lang-btn ${currentLang === l.code ? 'selected' : ''}" onclick="selectLang('${l.code}')">
+                <div class="lang-btn-content">
+                    <span class="lang-native">${l.native}</span>
+                    <span class="lang-name">${l.name}</span>
+                </div>
+              </button>
+            `).join('');
+
+      // Update Labels
+      document.getElementById('lbl-title').innerText = window.i18n.t('selectLanguage');
+      document.getElementById('lbl-subtitle').innerText = window.i18n.t('subtitle');
+      document.getElementById('lbl-continue').innerText = window.i18n.t('continue');
+    }
+
+    window.selectLang = function (code) {
+      window.i18n.changeLanguage(code);
+      renderOptions();
+    };
+
+    // Initialize
+    document.addEventListener("DOMContentLoaded", () => {
+      renderOptions();
+    });
+  </script>
+</body>
+
 </html>

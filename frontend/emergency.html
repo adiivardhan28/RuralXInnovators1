@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralX - Emergency</title>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container dashboard-layout">
+        <!-- Header -->
+        <div id="app-header-container"></div>
+
+        <!-- Main Content -->
+        <div class="dashboard-content" id="dashboard-content">
+            <div class="page-container fade-in-up">
+                <div class="page-header error">
+                    <h1 id="lbl-emergencyTitle">Emergency Assistance</h1>
+                    <p class="subtitle text-error" id="lbl-emergencySubtitle">Active Weather Alerts & Helplines</p>
+                </div>
+                <div class="alert-card glass-card mt-6">
+                    <div class="alert-header">
+                        <i data-lucide="alert-circle" class="text-error"></i>
+                        <h3 id="lbl-noCyclones">No Active Cyclones</h3>
+                    </div>
+                    <p id="lbl-weatherOptimal">Weather is optimal for farming.</p>
+                </div>
+                <div class="list-container mt-6">
+                    <h3 style="margin-bottom: 1rem;" id="lbl-contactHelplines">Contact Helplines</h3>
+                    <div class="helpline-card glass-card">
+                        <div class="helpline-info">
+                            <h4 id="lbl-kisanCallCenter">Kisan Call Center</h4>
+                            <p>1800-180-1551</p>
+                        </div>
+                        <button class="icon-btn success"><i data-lucide="phone"></i></button>
+                    </div>
+                    <div class="helpline-card glass-card">
+                        <div class="helpline-info">
+                            <h4 id="lbl-disasterMgmt">Disaster Management</h4>
+                            <p>1270</p>
+                        </div>
+                        <button class="icon-btn error"><i data-lucide="phone"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navbar -->
+        <div id="app-navbar-container"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="translations.js"></script>
+    <script src="shared.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const t = window.i18n.t.bind(window.i18n);
+
+            injectHeader(false); // No back btn
+            injectNavbar('emergency');
+
+            // Apply translations
+            document.getElementById('lbl-emergencyTitle').innerText = t('emergencyTitle');
+            document.getElementById('lbl-emergencySubtitle').innerText = t('emergencySubtitle');
+            document.getElementById('lbl-noCyclones').innerText = t('noCyclones');
+            document.getElementById('lbl-weatherOptimal').innerText = t('weatherOptimal');
+            document.getElementById('lbl-contactHelplines').innerText = t('contactHelplines');
+            document.getElementById('lbl-kisanCallCenter').innerText = t('kisanCallCenter');
+            document.getElementById('lbl-disasterMgmt').innerText = t('disasterMgmt');
+
+            ttsService.speak(t('emergencyTitle'), window.i18n.language);
+        });
+    </script>
+</body>
+
+</html>

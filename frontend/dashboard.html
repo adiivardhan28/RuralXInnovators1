@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralX - Dashboard</title>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container dashboard-layout">
+        <!-- Header -->
+        <div id="app-header-container"></div>
+
+        <!-- Main Content -->
+        <div class="dashboard-content" id="dashboard-content">
+            <div class="page-container fade-in-up">
+
+                <!-- Weather / Location Widget -->
+                <div class="climate-container glass-card mb-6 mt-4"
+                    style="width: 100%; padding: 1.5rem; border-radius: 24px;">
+                    <div class="location-header" style="justify-content: space-between; margin-bottom: 1.25rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <i data-lucide="map-pin" class="text-primary" id="loc-icon"></i>
+                            <h2 style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin: 0;"
+                                id="loc-region">
+                                Loading...
+                            </h2>
+                        </div>
+                    </div>
+
+                    <div class="climate-grid"
+                        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 1rem; margin-bottom: 1.25rem; background: rgba(0,0,0,0.15); padding: 1rem; border-radius: 16px;">
+                        <div class="climate-item"
+                            style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
+                            <i data-lucide="thermometer" style="color: #fb923c"></i>
+                            <span style="font-size: 1.1rem; font-weight: 700;" id="cli-temp">-</span>
+                            <span style="font-size: 0.8rem; color: var(--text-tertiary);">Temp</span>
+                        </div>
+                        <div class="climate-item"
+                            style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem; border-left: 1px solid var(--glass-border); border-right: 1px solid var(--glass-border);">
+                            <i data-lucide="droplets" style="color: #38bdf8"></i>
+                            <span style="font-size: 1.1rem; font-weight: 700;" id="cli-hum">-</span>
+                            <span style="font-size: 0.8rem; color: var(--text-tertiary);">Humidity</span>
+                        </div>
+                        <div class="climate-item"
+                            style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem;">
+                            <i data-lucide="wind" style="color: #a78bfa"></i>
+                            <span style="font-size: 1.1rem; font-weight: 700;" id="cli-wind">-</span>
+                            <span style="font-size: 0.8rem; color: var(--text-tertiary);">Wind</span>
+                        </div>
+                    </div>
+
+                    <div id="crops-info-container"></div>
+                </div>
+
+                <!-- Crop Scanner Button -->
+                <div class="action-grid mt-6">
+                    <div class="action-card" onclick="simulateScan()">
+                        <div class="action-icon-wrapper scan">
+                            <i data-lucide="camera"></i>
+                        </div>
+                        <div class="action-card-text">
+                            <h3 id="lbl-cropScan">Crop Scan</h3>
+                            <p id="lbl-cropScanDesc">Upload a photo to detect diseases</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scanner Output -->
+                <div id="scan-container"></div>
+            </div>
+        </div>
+
+        <!-- Navbar -->
+        <div id="app-navbar-container"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="translations.js"></script>
+    <script src="shared.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const t = window.i18n.t.bind(window.i18n);
+
+            injectHeader(false);
+            injectNavbar('dashboard');
+
+            // Apply translations
+            document.getElementById('lbl-cropScan').innerText = t('cropScan');
+            document.getElementById('lbl-cropScanDesc').innerText = t('cropScanDesc');
+            document.getElementById('loc-region').innerText = t('detectingLocation');
+
+            ttsService.speak(t('homeWelcome'), window.i18n.language);
+
+            // Fetch Location Logic
+            if (navigator.permissions && navigator.permissions.query) {
+                navigator.permissions.query({ name: 'geolocation' }).then(permissionStatus => {
+                    permissionStatus.onchange = () => {
+                        if (permissionStatus.state === 'granted') {
+                            fetchLocationData();
+                        }
+                    };
+                });
+            }
+            fetchLocationData();
+        });
+
+        // -------------------------
+        // Scanner Logic 
+        // -------------------------
+        window.simulateScan = async function () {
+            const t = window.i18n.t.bind(window.i18n);
+            const container = document.getElementById('scan-container');
+
+            container.innerHTML = `
+              <div class="scanning-overlay fade-in-up mt-6 glass-card">
+                <div class="scanner-line"></div>
+                <p style="color: var(--primary); font-weight: 600;">${t('analyzingCrop')}</p>
+              </div>
+            `;
+
+            // API Call mapped from shared.js
+            const report = await getGeminiInsights("scan image logic representation");
+            window.currentReport = report;
+
+            const pesticidesHTML = (report.pesticides || []).map(p => `<li>${p}</li>`).join('');
+            const precautionsHTML = (report.precautions || []).map(p => `<li>${p}</li>`).join('');
+            const contactsHTML = (report.contacts || []).map(c => `<div class="contact-item">${c}</div>`).join('');
+
+            container.innerHTML = `
+              <div class="report-card glass-card slide-in-top mt-6" style="border-top: 6px solid var(--error);">
+                <div class="report-header">
+                    <div class="report-title-row">
+                        <i data-lucide="shield-check" class="text-error mr-2"></i>
+                        <h2>${report.disease}</h2>
+                        <button class="back-btn tts-btn ml-auto" onclick="playReportTTS()" aria-label="Listen to report">
+                            <i data-lucide="volume-2"></i>
+                        </button>
+                    </div>
+                    <div class="severity-badges mt-4">
+                        <span class="badge confidence" style="margin-right:0.5rem">AI Confidence: ${report.confidence}</span>
+                        <span class="badge severity error">Severity: ${report.severity}</span>
+                    </div>
+                </div>
+
+                <div class="report-body mt-6">
+                    <div class="report-section">
+                        <h4><i data-lucide="alert-triangle" class="inline-icon"></i> Reason & Soil Impact</h4>
+                        <p>${report.reason}</p>
+                    </div>
+                    <div class="report-section">
+                        <h4><i data-lucide="sun" class="inline-icon"></i> Recommended Pesticides</h4>
+                        <ul class="custom-list">${pesticidesHTML}</ul>
+                        <div class="contacts-box mt-4 glass-card">
+                            <strong style="font-size: 1rem; color: var(--text-primary);">Cleaning & Curing Contacts:</strong>
+                            ${contactsHTML}
+                        </div>
+                    </div>
+                    <div class="report-section">
+                        <h4><i data-lucide="shield-check" class="inline-icon"></i> Precautions</h4>
+                        <ul class="custom-list">${precautionsHTML}</ul>
+                    </div>
+                </div>
+                <button class="primary-btn mt-6" onclick="closeReport()">
+                    ${t('closeReport')}
+                </button>
+              </div>
+            `;
+            setupIcons();
+        };
+
+        window.playReportTTS = function () {
+            if (!window.currentReport) return;
+            const r = window.currentReport;
+            const text = `Disease detected: ${r.disease}. Severity is ${r.severity}. Reason: ${r.reason}.`;
+            ttsService.speak(text, window.i18n.language);
+        };
+
+        window.closeReport = function () {
+            document.getElementById('scan-container').innerHTML = '';
+        };
+
+        // -------------------------
+        // GeoLogic Location Fetcher 
+        // -------------------------
+        function fetchLocationData() {
+            const t = window.i18n.t.bind(window.i18n);
+            const locIcon = document.getElementById('loc-icon');
+
+            if (locIcon) locIcon.classList.add('animate-spin');
+
+            if (!("geolocation" in navigator)) {
+                updateLocationUI({ regionName: t('locationUnavailable'), error: "Not supported" }, { error: "Not supported" });
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    let locParams = { regionName: t('locationUnavailable') };
+                    let cliParams = { error: true };
+
+                    try {
+                        const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+                        const data = await response.json();
+                        const stateName = data.principalSubdivision || data.adminArea || "Unknown Region";
+                        const city = data.city || data.locality || "";
+
+                        let displayName = stateName;
+                        if (city && city !== stateName) displayName = `${city}, ${stateName}`;
+
+                        const crops = getCropSuitability(stateName);
+
+                        locParams = {
+                            regionName: displayName,
+                            favorableCrops: crops.favorable,
+                            unfavorableCrops: crops.unfavorable,
+                            error: null
+                        };
+                    } catch (err) {
+                        console.error(err);
+                        locParams.error = "Geocode fail";
+                    }
+
+                    try {
+                        const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`);
+                        const weatherJson = await weatherRes.json();
+                        if (weatherJson.current) {
+                            cliParams = {
+                                temperature: weatherJson.current.temperature_2m,
+                                humidity: weatherJson.current.relative_humidity_2m,
+                                windSpeed: weatherJson.current.wind_speed_10m,
+                                error: null
+                            };
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    }
+
+                    updateLocationUI(locParams, cliParams);
+                },
+                (err) => {
+                    updateLocationUI({
+                        regionName: t('locationDisabled'),
+                        error: "Location denied",
+                        favorableCrops: [t('enableLocation')],
+                        unfavorableCrops: [t('enableLocation')]
+                    }, { error: "Error" });
+                },
+                { timeout: 10000 }
+            );
+        }
+
+        function updateLocationUI(loc, cli) {
+            const t = window.i18n.t.bind(window.i18n);
+            const errText = document.getElementById('loc-region');
+            const locIcon = document.getElementById('loc-icon');
+
+            if (locIcon) {
+                locIcon.classList.remove('animate-spin');
+                locIcon.setAttribute('data-lucide', 'map-pin');
+                setupIcons();
+            }
+
+            if (errText) errText.innerText = loc.regionName;
+
+            const cropsContainer = document.getElementById('crops-info-container');
+            if (cropsContainer) {
+                if (loc.error) {
+                    cropsContainer.innerHTML = `<p class="subtitle text-error" style="font-size: 0.9rem; margin: 0;">${loc.error}</p>`;
+                } else {
+                    cropsContainer.innerHTML = `
+                      <div class="crops-info">
+                          <div class="crop-badge favorable" style="margin-bottom: 0.5rem; display:inline-flex;">
+                              <i data-lucide="leaf" style="width: 16px; height: 16px; margin-right: 0.35rem;"></i>
+                              <strong style="margin-right:0.3rem">${t('favorable')}</strong> ${loc.favorableCrops.join(', ')}
+                          </div>
+                          <div class="crop-badge unfavorable" style="display:inline-flex;">
+                              <i data-lucide="alert-triangle" style="width: 16px; height: 16px; margin-right: 0.35rem;"></i>
+                              <strong style="margin-right:0.3rem">${t('avoid')}</strong> ${loc.unfavorableCrops.join(', ')}
+                          </div>
+                      </div>
+                    `;
+                    setupIcons();
+                }
+            }
+
+            document.getElementById('cli-temp').innerText = cli.error ? 'N/A' : `${cli.temperature}°C`;
+            document.getElementById('cli-hum').innerText = cli.error ? 'N/A' : `${cli.humidity}%`;
+            document.getElementById('cli-wind').innerText = cli.error ? 'N/A' : `${cli.windSpeed} km/h`;
+        }
+    </script>
+</body>
+
+</html>

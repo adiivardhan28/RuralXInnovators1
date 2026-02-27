@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralX - Login</title>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header Container -->
+        <div id="app-header-container"></div>
+
+        <div class="login-container">
+            <!-- Step 1: Phone Form -->
+            <div id="step-phone" class="glass-card login-card fade-in-up">
+                <div class="login-header">
+                    <div class="icon-circle">
+                        <i data-lucide="phone"></i>
+                    </div>
+                    <h2 id="lbl-enterPhone">Enter your Phone Number</h2>
+                    <p class="subtitle" id="lbl-subtitle">Unified AI Rural Assistance Platform</p>
+                </div>
+                <form class="login-form" onsubmit="handlePhoneSubmit(event)">
+                    <div class="phone-input-container glass-card"
+                        style="padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 24px;">
+                        <div class="input-row">
+                            <div class="country-chip">
+                                <img src="https://flagcdn.com/w40/in.png" alt="IN" width="24" />
+                                <span>+91</span>
+                            </div>
+                            <input type="tel" id="input-phone" class="phone-field" placeholder="9876543210"
+                                maxlength="10" oninput="updatePhone(this.value)" autofocus />
+                        </div>
+                    </div>
+                    <button type="submit" class="primary-btn disabled" id="phone-btn" style="margin-top: 1rem;"
+                        disabled>
+                        <span id="lbl-sendOtp">Send OTP</span> <i data-lucide="arrow-right"></i>
+                    </button>
+                </form>
+                <p class="auth-link"
+                    style="text-align: center; margin-top: 1.5rem; color: var(--text-muted); font-weight: 500;">
+                    Don't have an account? <span onclick="window.location.href='register.html'"
+                        style="color: var(--primary); font-weight: 700; cursor: pointer;">Register here</span>
+                </p>
+            </div>
+
+            <!-- Step 2: OTP Form -->
+            <div id="step-otp" class="glass-card login-card fade-in-up" style="display: none;">
+                <div class="login-header">
+                    <div class="icon-circle success">
+                        <i data-lucide="shield-check"></i>
+                    </div>
+                    <h2 id="lbl-enterOtp">Enter OTP</h2>
+                    <p class="subtitle"><span id="lbl-otpSent">OTP sent to your number</span>: <span
+                            id="display-phone"></span></p>
+                </div>
+                <form class="login-form" onsubmit="handleOtpSubmit(event)">
+                    <div class="otp-container">
+                        <input id="otp-0" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+                            oninput="updateOtp(0, this.value)" onkeydown="handleOtpKey(event, 0)" />
+                        <input id="otp-1" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+                            oninput="updateOtp(1, this.value)" onkeydown="handleOtpKey(event, 1)" />
+                        <input id="otp-2" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+                            oninput="updateOtp(2, this.value)" onkeydown="handleOtpKey(event, 2)" />
+                        <input id="otp-3" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+                            oninput="updateOtp(3, this.value)" onkeydown="handleOtpKey(event, 3)" />
+                        <input id="otp-4" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+                            oninput="updateOtp(4, this.value)" onkeydown="handleOtpKey(event, 4)" />
+                        <input id="otp-5" type="text" inputmode="numeric" maxlength="1" class="otp-input"
+                            oninput="updateOtp(5, this.value)" onkeydown="handleOtpKey(event, 5)" />
+                    </div>
+                    <button type="submit" id="otp-btn" class="primary-btn w-full mt-6 flex-center disabled" disabled>
+                        <span id="lbl-verifyOtp">Verify and Login</span> <i data-lucide="arrow-right" class="ml-2"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="translations.js"></script>
+    <script src="shared.js"></script>
+
+    <script>
+        let phoneText = '';
+        let otpValues = ['', '', '', '', '', ''];
+
+        function initTranslations() {
+            const t = window.i18n.t.bind(window.i18n);
+            document.getElementById('lbl-enterPhone').innerText = t('enterPhone');
+            document.getElementById('lbl-subtitle').innerText = t('subtitle');
+            document.getElementById('input-phone').placeholder = t('phonePlaceholder');
+            document.getElementById('lbl-sendOtp').innerText = t('sendOtp');
+
+            document.getElementById('lbl-enterOtp').innerText = t('enterOtp');
+            document.getElementById('lbl-otpSent').innerText = t('otpSentMessage');
+            document.getElementById('lbl-verifyOtp').innerText = t('verifyOtp');
+
+            // Initial Voice Prompt
+            ttsService.speak(t('enterPhone'), window.i18n.language);
+        }
+
+        window.updatePhone = function (val) {
+            phoneText = val.replace(/\D/g, '');
+            document.getElementById('input-phone').value = phoneText; // Sanitize UI
+
+            const btn = document.getElementById('phone-btn');
+            if (phoneText.length === 10) {
+                btn.removeAttribute('disabled');
+                btn.classList.remove('disabled');
+            } else {
+                btn.setAttribute('disabled', 'true');
+                btn.classList.add('disabled');
+            }
+        };
+
+        window.handlePhoneSubmit = function (e) {
+            e.preventDefault();
+            if (phoneText.length === 10) {
+                document.getElementById('step-phone').style.display = 'none';
+                document.getElementById('step-otp').style.display = 'block';
+                document.getElementById('display-phone').innerText = phoneText;
+
+                // Voice prompt for OTP
+                ttsService.speak(window.i18n.t('enterOtp'), window.i18n.language);
+
+                // Focus first OTP input
+                setTimeout(() => document.getElementById('otp-0').focus(), 100);
+            }
+        };
+
+        window.updateOtp = function (i, val) {
+            if (isNaN(val)) {
+                document.getElementById(`otp-${i}`).value = '';
+                return;
+            }
+            otpValues[i] = val.substring(val.length - 1);
+            if (val && i < 5) {
+                document.getElementById(`otp-${i + 1}`).focus();
+            }
+
+            const btn = document.getElementById('otp-btn');
+            if (otpValues.join('').length === 6) {
+                btn.removeAttribute('disabled');
+                btn.classList.remove('disabled');
+            } else {
+                btn.setAttribute('disabled', 'true');
+                btn.classList.add('disabled');
+            }
+        };
+
+        window.handleOtpKey = function (e, i) {
+            if (e.key === 'Backspace' && !otpValues[i] && i > 0) {
+                document.getElementById(`otp-${i - 1}`).focus();
+            }
+        };
+
+        window.handleOtpSubmit = function (e) {
+            e.preventDefault();
+            if (otpValues.join('').length === 6) {
+                window.location.href = 'dashboard.html';
+            }
+        };
+
+        // Init
+        document.addEventListener("DOMContentLoaded", () => {
+            injectHeader(true); // show back button
+            initTranslations();
+        });
+    </script>
+</body>
+
+</html>

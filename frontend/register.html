@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralX - Register</title>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header Container -->
+        <div id="app-header-container"></div>
+
+        <div class="register-container" id="register-container">
+            <!-- Dynamic Form -->
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="translations.js"></script>
+    <script src="shared.js"></script>
+
+    <script>
+        function renderRegister() {
+            const container = document.getElementById('register-container');
+            const t = window.i18n.t.bind(window.i18n);
+
+            ttsService.speak(t('createAccount'), window.i18n.language);
+
+            container.innerHTML = `
+              <div class="glass-card register-card fade-in-up">
+                  <div class="register-header" style="text-align: center; margin-bottom: 2rem; display: flex; flex-direction: column; align-items: center;">
+                      <div class="icon-circle">
+                          <i data-lucide="user"></i>
+                      </div>
+                      <h2>${t('createAccount')}</h2>
+                      <p class="subtitle">${t('joinSubtitle')}</p>
+                  </div>
+                  
+                  <form onsubmit="handleRegSubmit(event)" class="register-form">
+                      <div class="input-field-group">
+                          <i data-lucide="user" class="input-icon"></i>
+                          <input type="text" id="reg-name" class="form-input" placeholder="${t('fullName')}" required oninput="checkRegValid()" />
+                      </div>
+                      
+                      <div class="input-field-group phone-chip-group">
+                          <div class="country-chip">
+                              <img src="https://flagcdn.com/w40/in.png" alt="IN" width="22" />
+                              <span>+91</span>
+                          </div>
+                          <input type="tel" id="reg-phone" class="form-input" placeholder="9876543210" maxlength="10" required oninput="checkRegValid(this)" />
+                      </div>
+                      
+                      <div class="input-field-group">
+                          <i data-lucide="map-pin" class="input-icon"></i>
+                          <select id="reg-state" class="form-input" required onchange="checkRegValid()">
+                              <option value="" disabled selected>${t('selectState')}</option>
+                              <option value="Andhra Pradesh">Andhra Pradesh</option>
+                              <option value="Telangana">Telangana</option>
+                              <option value="Karnataka">Karnataka</option>
+                              <option value="Maharashtra">Maharashtra</option>
+                              <option value="Uttar Pradesh">Uttar Pradesh</option>
+                              <option value="Punjab">Punjab</option>
+                              <option value="Gujarat">Gujarat</option>
+                              <option value="Tamil Nadu">Tamil Nadu</option>
+                          </select>
+                      </div>
+                      
+                      <button type="submit" id="reg-btn" class="primary-btn w-full flex-center mt-6 disabled" disabled>
+                          ${t('register')} <i data-lucide="arrow-right" class="ml-2"></i>
+                      </button>
+                  </form>
+                  
+                  <p class="auth-link" onclick="window.location.href='login.html'" style="cursor: pointer; text-align: center; color: var(--primary);">
+                      ${t('alreadyHaveAccount')}
+                  </p>
+              </div>
+            `;
+            setupIcons();
+        }
+
+        window.checkRegValid = function (phoneNode) {
+            if (phoneNode) {
+                phoneNode.value = phoneNode.value.replace(/\D/g, '');
+            }
+            const nm = document.getElementById('reg-name').value;
+            const p = document.getElementById('reg-phone')?.value || '';
+            const st = document.getElementById('reg-state').value;
+
+            const btn = document.getElementById('reg-btn');
+            if (nm && p.length === 10 && st) {
+                btn.removeAttribute('disabled');
+                btn.classList.remove('disabled');
+            } else {
+                btn.setAttribute('disabled', 'true');
+                btn.classList.add('disabled');
+            }
+        };
+
+        window.handleRegSubmit = function (e) {
+            e.preventDefault();
+            window.location.href = 'dashboard.html';
+        };
+
+        // Init
+        document.addEventListener("DOMContentLoaded", () => {
+            injectHeader(true); // show back button
+            renderRegister();
+        });
+    </script>
+</body>
+
+</html>
